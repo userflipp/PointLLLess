@@ -974,35 +974,37 @@
       finalInputs.forEach((inp) => (inp.disabled = true));
 
       const seenNames = new Set();
-      const results = finalInputs.map((inp, i) => {
+      const results = finalInputs.map((inp) => {
         const raw = inp.value.trim();
         if (!raw) {
-          return { slot: i + 1, raw: "(Blank)", label: "(Blank)", score: 100, isCorrect: false };
+          return { raw: "(Blank)", label: "(Blank)", score: 100, isCorrect: false };
         }
         const matched = findMatchingAnswer(raw, q.answers);
         if (!matched) {
-          return { slot: i + 1, raw, label: `"${raw}" — Not on list`, score: 100, isCorrect: false };
+          return { raw, label: `"${raw}" — Not on list`, score: 100, isCorrect: false };
         }
         if (seenNames.has(matched.name)) {
-          return { slot: i + 1, raw, label: `${matched.name} (Duplicate)`, score: 100, isCorrect: false };
+          return { raw, label: `${matched.name} (Duplicate)`, score: 100, isCorrect: false };
         }
         seenNames.add(matched.name);
-        return { slot: i + 1, raw, label: matched.name, score: matched.score, isCorrect: true };
+        return { raw, label: matched.name, score: matched.score, isCorrect: true };
       });
 
-      const bestScore = Math.min(...results.map((r) => r.score));
+      // Rank final answers from lowest score (best) to highest score (worst)
+      results.sort((a, b) => a.score - b.score);
+
+      const bestScore = results[0].score;
       const anyCorrect = results.some((r) => r.isCorrect);
-      const bestIdx = results.findIndex((r) => r.score === bestScore);
 
       totalScore += bestScore;
       scoreBadge.textContent = `Total: ${totalScore}`;
 
       finalBreakdown.innerHTML = results
         .map((r, idx) => {
-          const isBest = idx === bestIdx && anyCorrect;
+          const isBest = idx === 0 && anyCorrect;
           return `
             <li class="${isBest ? "best-pick" : ""}">
-              <span>#${r.slot}: ${r.label}${isBest ? " ★ (Counted)" : ""}</span>
+              <span>#${idx + 1}: ${r.label}${isBest ? " ★ (Counted)" : ""}</span>
               <strong>${r.score} pts</strong>
             </li>
           `;
@@ -1025,7 +1027,7 @@
       });
 
       feedbackTitle.textContent = anyCorrect
-        ? `Best Final Answer: ${results[bestIdx].label}`
+        ? `Best Final Answer: ${results[0].label}`
         : "No valid answers in the Final Round";
       feedbackScore.textContent = `${bestScore} pts`;
       feedbackScore.className =
