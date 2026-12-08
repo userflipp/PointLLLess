@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pointless Quiz</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --panel: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --pointless: #22c55e;
+      --wrong: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+      line-height: 1.5;
+    }
+    .container {
+      width: 100%;
+      max-width: 650px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.75rem;
+    }
+    h1, h2, h3 { margin-top: 0; }
+    .muted { color: var(--muted); font-size: 0.95rem; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .badge {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .final-banner {
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      margin-bottom: 1rem;
+    }
+    .prompt-box {
+      font-size: 1.28rem;
+      font-weight: 700;
+      margin: 0.75rem 0 1.25rem;
+    }
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      margin-bottom: 1rem;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 0.85rem 1rem;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+    }
+    input[type="text"]:focus {
+      outline: 2px solid var(--accent);
+      border-color: transparent;
+    }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 0.75rem 1.25rem;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .feedback {
+      margin-top: 1.25rem;
+      padding: 1rem;
+      border-radius: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+    .score-big {
+      font-size: 2rem;
+      font-weight: 800;
+      margin: 0.25rem 0;
+    }
+    .pointless-text { color: var(--pointless); }
+    .wrong-text { color: var(--wrong); }
+    .final-breakdown {
+      list-style: none;
+      padding: 0;
+      margin: 0.75rem 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .final-breakdown li {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.45rem 0.65rem;
+      border-radius: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 0.93rem;
+    }
+    .final-breakdown li.best-pick {
+      border-color: var(--pointless);
+    }
+    .recap-item {
+      border-top: 1px solid var(--border);
+      padding: 1rem 0;
+    }
+    details {
+      margin-top: 0.5rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    summary { cursor: pointer; color: var(--accent); }
+    .answer-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.35rem 1rem;
+      margin-top: 0.5rem;
+      padding: 0.6rem;
+      background: var(--panel);
+      border-radius: 6px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- START SCREEN -->
+    <div id="start-screen">
+      <h1>Pointless</h1>
+      <p class="muted">
+        Give a correct answer that as few people as possible thought of.
+        Valid answers score from <strong>100</strong> down to <strong>0 (Pointless)</strong>.
+        Wrong or blank answers score <strong>100</strong>. Lower total wins.
+      </p>
+      <ul class="muted" style="padding-left: 1.2rem; margin-bottom: 1.5rem;">
+        <li><strong>10 Questions</strong> — take as long as you like (no timer).</li>
+        <li><strong>Forgiving Spelling</strong> — minor typos are automatically accepted.</li>
+        <li><strong>Pointless Final Twist</strong> — on Question 10, enter up to 3 answers; only your lowest valid score counts.</li>
+      </ul>
+      <button id="start-btn">Start Game</button>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="game-screen" class="hidden">
+      <div class="topbar">
+        <span id="progress-label">Question 1 of 10</span>
+        <span id="score-badge" class="badge">Total: 0</span>
+      </div>
+
+      <div id="final-banner" class="final-banner hidden">
+        <strong>POINTLESS FINAL TWIST:</strong> Enter up to 3 answers below. Only your lowest-scoring valid answer counts!
+      </div>
+
+      <div id="prompt-text" class="prompt-box"></div>
+
+      <form id="answer-form">
+        <div id="standard-input-wrap" class="input-group">
+          <input
+            type="text"
+            id="answer-input"
+            placeholder="Type your most obscure valid answer..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div id="final-input-wrap" class="input-group hidden">
+          <input type="text" id="final-input-1" placeholder="Final Answer 1..." autocomplete="off" />
+          <input type="text" id="final-input-2" placeholder="Final Answer 2..." autocomplete="off" />
+          <input type="text" id="final-input-3" placeholder="Final Answer 3..." autocomplete="off" />
+        </div>
+
+        <button type="submit" id="submit-btn">Lock In Answer</button>
+      </form>
+
+      <div id="feedback-box" class="feedback hidden">
+        <div id="feedback-title" style="font-weight: 700;"></div>
+        <div id="feedback-score" class="score-big"></div>
+        <ul id="final-breakdown" class="final-breakdown hidden"></ul>
+        <div id="feedback-tier" class="muted" style="margin-bottom: 0.85rem;"></div>
+        <button id="next-btn">Next Question</button>
+      </div>
+    </div>
+
+    <!-- END SCREEN -->
+    <div id="end-screen" class="hidden">
+      <h2>Final Scorecard</h2>
+      <p class="muted">Lower is better (0 is a perfect Pointless run).</p>
+      <div id="final-total" class="score-big"></div>
+      <div style="display: flex; gap: 0.5rem; margin: 1rem 0 1.5rem;">
+        <button id="copy-btn">Copy Result</button>
+        <button id="restart-btn" class="secondary">Play Again</button>
+      </div>
+      <div id="recap-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        prompt: "Name a town or city in Northern Ireland with a population greater than 10,000.",
+        answers: [
+          { name: "Belfast", aliases: [], score: 92 },
+          { name: "Derry / Londonderry", aliases: ["Derry", "Londonderry", "Derry Londonderry"], score: 78 },
+          { name: "Bangor", aliases: [], score: 45 },
+          { name: "Lisburn", aliases: [], score: 42 },
+          { name: "Newry", aliases: [], score: 38 },
+          { name: "Ballymena", aliases: [], score: 35 },
+          { name: "Newtownabbey", aliases: [], score: 34 },
+          { name: "Armagh", aliases: [], score: 31 },
+          { name: "Antrim", aliases: [], score: 29 },
+          { name: "Omagh", aliases: [], score: 27 },
+          { name: "Craigavon", aliases: [], score: 26 },
+          { name: "Coleraine", aliases: [], score: 24 },
+          { name: "Newtownards", aliases: [], score: 22 },
+          { name: "Carrickfergus", aliases: [], score: 19 },
+          { name: "Portadown", aliases: [], score: 18 },
+          { name: "Enniskillen", aliases: [], score: 17 },
+          { name: "Lurgan", aliases: [], score: 16 },
+          { name: "Larne", aliases: [], score: 15 },
+          { name: "Dungannon", aliases: [], score: 12 },
+          { name: "Banbridge", aliases: [], score: 11 },
+          { name: "Strabane", aliases: [], score: 9 },
+          { name: "Cookstown", aliases: [], score: 8 },
+          { name: "Downpatrick", aliases: [], score: 7 },
+          { name: "Limavady", aliases: [], score: 6 },
+          { name: "Holywood", aliases: [], score: 4 },
+          { name: "Ballymoney", aliases: [], score: 3 },
+          { name: "Ballyclare", aliases: [], score: 1 },
+          { name: "Comber", aliases: [], score: 0 },
+          { name: "Magherafelt", aliases: [], score: 0 }
+        ]
+      },
+      {
+        prompt: "Name a Cleveland Browns QB who started a game between 2013 and present.",
+        answers: [
+          { name: "Baker Mayfield", aliases: ["Mayfield"], score: 84 },
+          { name: "Deshaun Watson", aliases: ["Watson"], score: 76 },
+          { name: "Johnny Manziel", aliases: ["Manziel", "Johnny Football"], score: 65 },
+          { name: "Joe Flacco", aliases: ["Flacco"], score: 58 },
+          { name: "Jameis Winston", aliases: ["Winston"], score: 49 },
+          { name: "Robert Griffin III", aliases: ["RG3", "RGIII", "Robert Griffin"], score: 42 },
+          { name: "Tyrod Taylor", aliases: [], score: 34 },
+          { name: "Brian Hoyer", aliases: [], score: 31 },
+          { name: "Jacoby Brissett", aliases: [], score: 28 },
+          { name: "Josh McCown", aliases: [], score: 25 },
+          { name: "Case Keenum", aliases: [], score: 21 },
+          { name: "DeShone Kizer", aliases: [], score: 19 },
+          { name: "Brandon Weeden", aliases: [], score: 17 },
+          { name: "Shedeur Sanders", aliases: [], score: 16 },
+          { name: "Jason Campbell", aliases: [], score: 14 },
+          { name: "Cody Kessler", aliases: [], score: 11 },
+          { name: "Dorian Thompson-Robinson", aliases: ["DTR", "Dorian Thompson Robinson"], score: 9 },
+          { name: "P.J. Walker", aliases: ["PJ Walker", "Phillip Walker"], score: 7 },
+          { name: "Dillon Gabriel", aliases: [], score: 6 },
+          { name: "Kenny Pickett", aliases: [], score: 5 },
+          { name: "Nick Mullens", aliases: [], score: 4 },
+          { name: "Bailey Zappe", aliases: [], score: 3 },
+          { name: "Kevin Hogan", aliases: [], score: 1 },
+          { name: "Austin Davis", aliases: [], score: 1 },
+          { name: "Connor Shaw", aliases: [], score: 0 },
+          { name: "Jeff Driskel", aliases: [], score: 0 }
+        ]
+      },
+      {
+        prompt: "Name a Eurovision winner (not the country but the artist name).",
+        answers: [
+          { name: "ABBA", aliases: [], score: 91 },
+          { name: "Celine Dion", aliases: ["Céline Dion"], score: 79 },
+          { name: "Loreen", aliases: [], score: 74 },
+          { name: "Måneskin", aliases: ["Maneskin"], score: 66 },
+          { name: "Conchita Wurst", aliases: ["Conchita"], score: 61 },
+          { name: "Bucks Fizz", aliases: [], score: 57 },
+          { name: "Johnny Logan", aliases: [], score: 52 },
+          { name: "Katrina and the Waves", aliases: ["Katrina & the Waves"], score: 49 },
+          { name: "Lordi", aliases: [], score: 46 },
+          { name: "Alexander Rybak", aliases: [], score: 41 },
+          { name: "Nemo", aliases: [], score: 38 },
+          { name: "Duncan Laurence", aliases: [], score: 33 },
+          { name: "Netta", aliases: ["Netta Barzilai"], score: 31 },
+          { name: "Sandie Shaw", aliases: [], score: 29 },
+          { name: "Måns Zelmerlöw", aliases: ["Mans Zelmerlow"], score: 28 },
+          { name: "Lulu", aliases: [], score: 27 },
+          { name: "Kalush Orchestra", aliases: ["Kalush"], score: 26 },
+          { name: "Dana International", aliases: [], score: 24 },
+          { name: "Brotherhood of Man", aliases: [], score: 23 },
+          { name: "Emmelie de Forest", aliases: [], score: 19 },
+          { name: "Salvador Sobral", aliases: [], score: 16 },
+          { name: "Jamala", aliases: [], score: 15 },
+          { name: "JJ", aliases: ["Johannes Pietsch"], score: 14 },
+          { name: "Lena", aliases: ["Lena Meyer-Landrut"], score: 13 },
+          { name: "Helena Paparizou", aliases: [], score: 12 },
+          { name: "Ruslana", aliases: [], score: 11 },
+          { name: "Sertab Erener", aliases: [], score: 9 },
+          { name: "Dima Bilan", aliases: [], score: 8 },
+          { name: "Dana", aliases: ["Dana Rosemary Scallon"], score: 7 },
+          { name: "Olsen Brothers", aliases: ["The Olsen Brothers"], score: 7 },
+          { name: "Charlotte Nilsson", aliases: ["Charlotte Perrelli"], score: 6 },
+          { name: "Marija Šerifović", aliases: ["Marija Serifovic"], score: 5 },
+          { name: "Carola", aliases: ["Carola Häggkvist"], score: 5 },
+          { name: "Ell & Nikki", aliases: ["Ell and Nikki", "Eldar & Nigar"], score: 4 },
+          { name: "Toto Cutugno", aliases: [], score: 4 },
+          { name: "Bobbysocks!", aliases: ["Bobbysocks"], score: 4 },
+          { name: "Nicole", aliases: ["Nicole Hohloch"], score: 4 },
+          { name: "France Gall", aliases: [], score: 4 },
+          { name: "Secret Garden", aliases: [], score: 3 },
+          { name: "Linda Martin", aliases: [], score: 3 },
+          { name: "Sandra Kim", aliases: [], score: 3 },
+          { name: "Eimear Quinn", aliases: [], score: 2 },
+          { name: "Niamh Kavanagh", aliases: [], score: 2 },
+          { name: "Herreys", aliases: [], score: 2 },
+          { name: "Teach-In", aliases: [], score: 2 },
+          { name: "Vicky Leandros", aliases: [], score: 2 },
+          { name: "Lys Assia", aliases: [], score: 2 },
+          { name: "Paul Harrington & Charlie McGettigan", aliases: ["Paul Harrington and Charlie McGettigan"], score: 1 },
+          { name: "Riva", aliases: [], score: 1 },
+          { name: "Milk and Honey", aliases: ["Gali Atari", "Gali Atari & Milk and Honey"], score: 1 },
+          { name: "Izhar Cohen", aliases: ["Izhar Cohen and the Alphabeta"], score: 1 },
+          { name: "Marie Myriam", aliases: [], score: 1 },
+          { name: "Anne-Marie David", aliases: [], score: 1 },
+          { name: "Massiel", aliases: [], score: 1 },
+          { name: "Udo Jürgens", aliases: ["Udo Jurgens"], score: 1 },
+          { name: "Gigliola Cinquetti", aliases: [], score: 1 },
+          { name: "Corinne Hermès", aliases: ["Corinne Hermes"], score: 0 },
+          { name: "Séverine", aliases: ["Severine"], score: 0 },
+          { name: "Grethe & Jørgen Ingmann", aliases: ["Grethe and Jorgen Ingmann"], score: 0 },
+          { name: "Isabelle Aubret", aliases: [], score: 0 },
+          { name: "Jean-Claude Pascal", aliases: [], score: 0 },
+          { name: "Jacqueline Boyer", aliases: [], score: 0 },
+          { name: "Teddy Scholten", aliases: [], score: 0 },
+          { name: "André Claveau", aliases: ["Andre Claveau"], score: 0 },
+          { name: "Corry Brokken", aliases: [], score: 0 }
+        ]
+      },
+      {
+        prompt: "Name an actress who played a \"Bond girl\" as of December 2026.",
+        answers: [
+          { name: "Ursula Andress", aliases: [], score: 86 },
+          { name: "Honor Blackman", aliases: [], score: 74 },
+          { name: "Eva Green", aliases: [], score: 71 },
+          { name: "Halle Berry", aliases: [], score: 69 },
+          { name: "Léa Seydoux", aliases: ["Lea Seydoux"], score: 58 },
+          { name: "Diana Rigg", aliases: [], score: 52 },
+          { name: "Jane Seymour", aliases: [], score: 48 },
+          { name: "Grace Jones", aliases: [], score: 47 },
+          { name: "Michelle Yeoh", aliases: [], score: 46 },
+          { name: "Ana de Armas", aliases: [], score: 45 },
+          { name: "Barbara Bach", aliases: [], score: 44 },
+          { name: "Famke Janssen", aliases: [], score: 43 },
+          { name: "Teri Hatcher", aliases: [], score: 41 },
+          { name: "Denise Richards", aliases: [], score: 39 },
+          { name: "Gemma Arterton", aliases: [], score: 37 },
+          { name: "Britt Ekland", aliases: [], score: 36 },
+          { name: "Sophie Marceau", aliases: [], score: 35 },
+          { name: "Naomie Harris", aliases: [], score: 34 },
+          { name: "Olga Kurylenko", aliases: [], score: 32 },
+          { name: "Monica Bellucci", aliases: [], score: 31 },
+          { name: "Lashana Lynch", aliases: [], score: 29 },
+          { name: "Rosamund Pike", aliases: [], score: 26 },
+          { name: "Maud Adams", aliases: [], score: 24 },
+          { name: "Shirley Eaton", aliases: [], score: 23 },
+          { name: "Jill St. John", aliases: ["Jill St John"], score: 21 },
+          { name: "Izabella Scorupco", aliases: [], score: 19 },
+          { name: "Bérénice Marlohe", aliases: ["Berenice Marlohe"], score: 18 },
+          { name: "Tanya Roberts", aliases: [], score: 17 },
+          { name: "Kim Basinger", aliases: [], score: 16 },
+          { name: "Daniela Bianchi", aliases: [], score: 15 },
+          { name: "Lana Wood", aliases: [], score: 14 },
+          { name: "Lois Chiles", aliases: [], score: 13 },
+          { name: "Claudine Auger", aliases: [], score: 12 },
+          { name: "Carole Bouquet", aliases: [], score: 11 },
+          { name: "Mie Hama", aliases: [], score: 9 },
+          { name: "Luciana Paluzzi", aliases: [], score: 8 },
+          { name: "Carey Lowell", aliases: [], score: 8 },
+          { name: "Akiko Wakabayashi", aliases: [], score: 7 },
+          { name: "Maryam d'Abo", aliases: ["Maryam dAbo"], score: 6 },
+          { name: "Talisa Soto", aliases: [], score: 5 },
+          { name: "Caterina Murino", aliases: [], score: 4 },
+          { name: "Eunice Gayson", aliases: [], score: 3 },
+          { name: "Barbara Carrera", aliases: [], score: 3 },
+          { name: "Tania Mallet", aliases: [], score: 2 },
+          { name: "Caroline Munro", aliases: [], score: 2 },
+          { name: "Zena Marshall", aliases: [], score: 1 },
+          { name: "Corinne Cléry", aliases: ["Corinne Clery"], score: 0 },
+          { name: "Kristina Wayborn", aliases: [], score: 0 },
+          { name: "Fiona Fullerton", aliases: [], score: 0 }
+        ]
+      },
+      {
+        prompt: "Name a winner of the Women's World Cup (football).",
+        answers: [
+          { name: "United States", aliases: ["USA", "US", "United States of America", "America"], score: 88 },
+          { name: "Germany", aliases: [], score: 64 },
+          { name: "Spain", aliases: [], score: 59 },
+          { name: "Japan", aliases: [], score: 27 },
+          { name: "Norway", aliases: [], score: 14 }
+        ]
+      },
+      {
+        prompt: "Name a comedy by William Shakespeare.",
+        answers: [
+          { name: "A Midsummer Night's Dream", aliases: ["Midsummer Night's Dream", "Midsummer Nights Dream"], score: 87 },
+          { name: "Much Ado About Nothing", aliases: [], score: 74 },
+          { name: "Twelfth Night", aliases: ["Twelfth Night or What You Will"], score: 71 },
+          { name: "The Taming of the Shrew", aliases: ["Taming of the Shrew"], score: 62 },
+          { name: "As You Like It", aliases: [], score: 58 },
+          { name: "The Merchant of Venice", aliases: ["Merchant of Venice"], score: 54 },
+          { name: "The Tempest", aliases: ["Tempest"], score: 49 },
+          { name: "The Comedy of Errors", aliases: ["Comedy of Errors"], score: 36 },
+          { name: "The Merry Wives of Windsor", aliases: ["Merry Wives of Windsor"], score: 31 },
+          { name: "Love's Labour's Lost", aliases: ["Loves Labours Lost", "Love's Labors Lost"], score: 22 },
+          { name: "Measure for Measure", aliases: [], score: 19 },
+          { name: "All's Well That Ends Well", aliases: ["Alls Well That Ends Well"], score: 17 },
+          { name: "The Winter's Tale", aliases: ["Winter's Tale", "Winters Tale"], score: 16 },
+          { name: "The Two Gentlemen of Verona", aliases: ["Two Gentlemen of Verona"], score: 14 },
+          { name: "Cymbeline", aliases: [], score: 5 },
+          { name: "Pericles", aliases: ["Pericles Prince of Tyre"], score: 2 },
+          { name: "The Two Noble Kinsmen", aliases: ["Two Noble Kinsmen"], score: 0 }
+        ]
+      },
+      {
+        prompt: "Name a country with 4 or more land borders.",
+        answers: [
+          { name: "Germany", aliases: [], score: 85 },
+          { name: "China", aliases: [], score: 84 },
+          { name: "France", aliases: [], score: 82 },
+          { name: "Russia", aliases: ["Russian Federation"], score: 79 },
+          { name: "Brazil", aliases: [], score: 77 },
+          { name: "India", aliases: [], score: 71 },
+          { name: "Italy", aliases: [], score: 63 },
+          { name: "Switzerland", aliases: [], score: 54 },
+          { name: "Poland", aliases: [], score: 51 },
+          { name: "Turkey", aliases: ["Türkiye", "Turkiye"], score: 49 },
+          { name: "Austria", aliases: [], score: 48 },
+          { name: "Ukraine", aliases: [], score: 47 },
+          { name: "South Africa", aliases: [], score: 46 },
+          { name: "Spain", aliases: [], score: 44 },
+          { name: "Belgium", aliases: [], score: 43 },
+          { name: "Argentina", aliases: [], score: 42 },
+          { name: "Saudi Arabia", aliases: [], score: 41 },
+          { name: "Pakistan", aliases: [], score: 39 },
+          { name: "Iran", aliases: [], score: 38 },
+          { name: "Thailand", aliases: [], score: 36 },
+          { name: "Iraq", aliases: [], score: 35 },
+          { name: "Colombia", aliases: [], score: 35 },
+          { name: "Hungary", aliases: [], score: 34 },
+          { name: "Egypt", aliases: [], score: 34 },
+          { name: "Czech Republic", aliases: ["Czechia"], score: 33 },
+          { name: "Peru", aliases: [], score: 33 },
+          { name: "Israel", aliases: [], score: 32 },
+          { name: "Romania", aliases: [], score: 31 },
+          { name: "Nigeria", aliases: [], score: 31 },
+          { name: "Afghanistan", aliases: [], score: 30 },
+          { name: "Serbia", aliases: [], score: 29 },
+          { name: "Bolivia", aliases: [], score: 29 },
+          { name: "Greece", aliases: [], score: 28 },
+          { name: "Kazakhstan", aliases: [], score: 28 },
+          { name: "Algeria", aliases: [], score: 28 },
+          { name: "Bulgaria", aliases: [], score: 27 },
+          { name: "Kenya", aliases: [], score: 27 },
+          { name: "Croatia", aliases: [], score: 26 },
+          { name: "Sudan", aliases: [], score: 26 },
+          { name: "Syria", aliases: [], score: 25 },
+          { name: "Slovakia", aliases: [], score: 24 },
+          { name: "Ethiopia", aliases: [], score: 24 },
+          { name: "Jordan", aliases: [], score: 23 },
+          { name: "Libya", aliases: [], score: 23 },
+          { name: "Democratic Republic of the Congo", aliases: ["DRC", "DR Congo", "Congo-Kinshasa"], score: 22 },
+          { name: "Belarus", aliases: [], score: 21 },
+          { name: "Laos", aliases: [], score: 19 },
+          { name: "Tanzania", aliases: [], score: 19 },
+          { name: "Myanmar", aliases: ["Burma"], score: 18 },
+          { name: "Chad", aliases: [], score: 18 },
+          { name: "Zimbabwe", aliases: [], score: 18 },
+          { name: "Georgia", aliases: [], score: 17 },
+          { name: "Zambia", aliases: [], score: 17 },
+          { name: "Lithuania", aliases: [], score: 16 },
+          { name: "Uganda", aliases: [], score: 16 },
+          { name: "Latvia", aliases: [], score: 15 },
+          { name: "Armenia", aliases: [], score: 15 },
+          { name: "Mali", aliases: [], score: 15 },
+          { name: "Angola", aliases: [], score: 15 },
+          { name: "Albania", aliases: [], score: 14 },
+          { name: "Azerbaijan", aliases: [], score: 14 },
+          { name: "Niger", aliases: [], score: 14 },
+          { name: "Mozambique", aliases: [], score: 14 },
+          { name: "Uzbekistan", aliases: [], score: 13 },
+          { name: "Cameroon", aliases: [], score: 13 },
+          { name: "Namibia", aliases: [], score: 13 },
+          { name: "North Macedonia", aliases: ["Macedonia"], score: 12 },
+          { name: "Ivory Coast", aliases: ["Cote d'Ivoire", "Côte d'Ivoire"], score: 12 },
+          { name: "Botswana", aliases: [], score: 12 },
+          { name: "Guatemala", aliases: [], score: 11 },
+          { name: "South Sudan", aliases: [], score: 11 },
+          { name: "Senegal", aliases: [], score: 10 },
+          { name: "Montenegro", aliases: [], score: 9 },
+          { name: "Turkmenistan", aliases: [], score: 9 },
+          { name: "Republic of the Congo", aliases: ["Congo", "Congo-Brazzaville"], score: 9 },
+          { name: "Kyrgyzstan", aliases: [], score: 8 },
+          { name: "Guinea", aliases: [], score: 8 },
+          { name: "Rwanda", aliases: [], score: 8 },
+          { name: "Kosovo", aliases: [], score: 7 },
+          { name: "Tajikistan", aliases: [], score: 7 },
+          { name: "Burkina Faso", aliases: [], score: 7 },
+          { name: "Central African Republic", aliases: ["CAR"], score: 6 },
+          { name: "Mauritania", aliases: [], score: 3 },
+          { name: "Benin", aliases: [], score: 0 }
+        ]
+      },
+      {
+        prompt: "Name a musical written by Rodgers & Hammerstein.",
+        answers: [
+          { name: "The Sound of Music", aliases: ["Sound of Music"], score: 91 },
+          { name: "Oklahoma!", aliases: ["Oklahoma"], score: 83 },
+          { name: "The King and I", aliases: ["King and I"], score: 74 },
+          { name: "South Pacific", aliases: [], score: 66 },
+          { name: "Carousel", aliases: [], score: 45 },
+          { name: "Cinderella", aliases: ["Rodgers and Hammerstein's Cinderella"], score: 32 },
+          { name: "State Fair", aliases: [], score: 14 },
+          { name: "Flower Drum Song", aliases: [], score: 9 },
+          { name: "Me and Juliet", aliases: [], score: 2 },
+          { name: "Pipe Dream", aliases: [], score: 1 },
+          { name: "Allegro", aliases: [], score: 0 }
+        ]
+      },
+      {
+        prompt: "Name a Pokémon from the Johto region.",
+        answers: [
+          { name: "Togepi", aliases: [], score: 82 },
+          { name: "Chikorita", aliases: [], score: 76 },
+          { name: "Cyndaquil", aliases: [], score: 75 },
+          { name: "Totodile", aliases: [], score: 74 },
+          { name: "Lugia", aliases: [], score: 71 },
+          { name: "Ho-Oh", aliases: ["Ho Oh", "Hooh"], score: 66 },
+          { name: "Umbreon", aliases: [], score: 63 },
+          { name: "Espeon", aliases: [], score: 59 },
+          { name: "Tyranitar", aliases: [], score: 54 },
+          { name: "Pichu", aliases: [], score: 52 },
+          { name: "Marill", aliases: [], score: 48 },
+          { name: "Sudowoodo", aliases: [], score: 45 },
+          { name: "Wobbuffet", aliases: [], score: 44 },
+          { name: "Scizor", aliases: [], score: 41 },
+          { name: "Celebi", aliases: [], score: 40 },
+          { name: "Suicune", aliases: [], score: 38 },
+          { name: "Entei", aliases: [], score: 36 },
+          { name: "Raikou", aliases: [], score: 34 },
+          { name: "Ampharos", aliases: [], score: 32 },
+          { name: "Heracross", aliases: [], score: 30 },
+          { name: "Steelix", aliases: [], score: 29 },
+          { name: "Typhlosion", aliases: [], score: 28 },
+          { name: "Feraligatr", aliases: [], score: 27 },
+          { name: "Meganium", aliases: [], score: 26 },
+          { name: "Wooper", aliases: [], score: 25 },
+          { name: "Mareep", aliases: [], score: 24 },
+          { name: "Houndoom", aliases: [], score: 23 },
+          { name: "Crobat", aliases: [], score: 22 },
+          { name: "Shuckle", aliases: [], score: 21 },
+          { name: "Blissey", aliases: [], score: 20 },
+          { name: "Miltank", aliases: [], score: 19 },
+          { name: "Snubbull", aliases: [], score: 18 },
+          { name: "Donphan", aliases: [], score: 18 },
+          { name: "Skarmory", aliases: [], score: 17 },
+          { name: "Larvitar", aliases: [], score: 17 },
+          { name: "Slowking", aliases: [], score: 16 },
+          { name: "Quagsire", aliases: [], score: 16 },
+          { name: "Unown", aliases: [], score: 15 },
+          { name: "Kingdra", aliases: [], score: 15 },
+          { name: "Azumarill", aliases: [], score: 14 },
+          { name: "Politoed", aliases: [], score: 14 },
+          { name: "Teddiursa", aliases: [], score: 13 },
+          { name: "Ursaring", aliases: [], score: 13 },
+          { name: "Sneasel", aliases: [], score: 12 },
+          { name: "Smeargle", aliases: [], score: 12 },
+          { name: "Hitmontop", aliases: [], score: 11 },
+          { name: "Bellossom", aliases: [], score: 11 },
+          { name: "Togetic", aliases: [], score: 10 },
+          { name: "Bayleef", aliases: [], score: 10 },
+          { name: "Quilava", aliases: [], score: 10 },
+          { name: "Croconaw", aliases: [], score: 9 },
+          { name: "Noctowl", aliases: [], score: 9 },
+          { name: "Hoothoot", aliases: [], score: 9 },
+          { name: "Phanpy", aliases: [], score: 8 },
+          { name: "Houndour", aliases: [], score: 8 },
+          { name: "Delibird", aliases: [], score: 8 },
+          { name: "Elekid", aliases: [], score: 7 },
+          { name: "Magby", aliases: [], score: 7 },
+          { name: "Smoochum", aliases: [], score: 7 },
+          { name: "Cleffa", aliases: [], score: 6 },
+          { name: "Igglybuff", aliases: [], score: 6 },
+          { name: "Tyrogue", aliases: [], score: 6 },
+          { name: "Pupitar", aliases: [], score: 6 },
+          { name: "Murkrow", aliases: [], score: 5 },
+          { name: "Misdreavus", aliases: [], score: 5 },
+          { name: "Girafarig", aliases: [], score: 5 },
+          { name: "Gligar", aliases: [], score: 5 },
+          { name: "Swinub", aliases: [], score: 5 },
+          { name: "Piloswine", aliases: [], score: 4 },
+          { name: "Corsola", aliases: [], score: 4 },
+          { name: "Mantine", aliases: [], score: 4 },
+          { name: "Aipom", aliases: [], score: 4 },
+          { name: "Sunflora", aliases: [], score: 4 },
+          { name: "Sunkern", aliases: [], score: 3 },
+          { name: "Sentret", aliases: [], score: 3 },
+          { name: "Furret", aliases: [], score: 3 },
+          { name: "Flaaffy", aliases: [], score: 3 },
+          { name: "Hoppip", aliases: [], score: 3 },
+          { name: "Skiploom", aliases: [], score: 2 },
+          { name: "Jumpluff", aliases: [], score: 2 },
+          { name: "Natu", aliases: [], score: 2 },
+          { name: "Xatu", aliases: [], score: 2 },
+          { name: "Ledyba", aliases: [], score: 2 },
+          { name: "Ledian", aliases: [], score: 2 },
+          { name: "Spinarak", aliases: [], score: 2 },
+          { name: "Ariados", aliases: [], score: 2 },
+          { name: "Chinchou", aliases: [], score: 2 },
+          { name: "Lanturn", aliases: [], score: 2 },
+          { name: "Yanma", aliases: [], score: 2 },
+          { name: "Forretress", aliases: [], score: 2 },
+          { name: "Granbull", aliases: [], score: 2 },
+          { name: "Octillery", aliases: [], score: 2 },
+          { name: "Porygon2", aliases: ["Porygon 2", "Porygon Two"], score: 2 },
+          { name: "Dunsparce", aliases: [], score: 1 },
+          { name: "Pineco", aliases: [], score: 1 },
+          { name: "Slugma", aliases: [], score: 1 },
+          { name: "Magcargo", aliases: [], score: 1 },
+          { name: "Qwilfish", aliases: [], score: 0 },
+          { name: "Remoraid", aliases: [], score: 0 },
+          { name: "Stantler", aliases: [], score: 0 }
+        ]
+      },
+      {
+        prompt: "Name an actor or actress who has appeared in any of the named Avengers movies (Assemble, Age of Ultron, Infinity War, Endgame, Doomsday).",
+        isFinal: true,
+        answers: [
+          { name: "Robert Downey Jr.", aliases: ["Robert Downey Jr", "RDJ", "Robert Downey"], score: 94 },
+          { name: "Chris Evans", aliases: [], score: 89 },
+          { name: "Scarlett Johansson", aliases: [], score: 86 },
+          { name: "Chris Hemsworth", aliases: [], score: 84 },
+          { name: "Mark Ruffalo", aliases: [], score: 78 },
+          { name: "Jeremy Renner", aliases: [], score: 73 },
+          { name: "Samuel L. Jackson", aliases: ["Samuel L Jackson", "Samuel Jackson"], score: 69 },
+          { name: "Tom Hiddleston", aliases: [], score: 67 },
+          { name: "Tom Holland", aliases: [], score: 64 },
+          { name: "Benedict Cumberbatch", aliases: [], score: 61 },
+          { name: "Chadwick Boseman", aliases: [], score: 58 },
+          { name: "Elizabeth Olsen", aliases: [], score: 56 },
+          { name: "Paul Bettany", aliases: [], score: 53 },
+          { name: "Paul Rudd", aliases: [], score: 52 },
+          { name: "Chris Pratt", aliases: [], score: 50 },
+          { name: "Josh Brolin", aliases: [], score: 49 },
+          { name: "Don Cheadle", aliases: [], score: 46 },
+          { name: "Zoe Saldaña", aliases: ["Zoe Saldana"], score: 45 },
+          { name: "Sebastian Stan", aliases: [], score: 44 },
+          { name: "Anthony Mackie", aliases: [], score: 43 },
+          { name: "Gwyneth Paltrow", aliases: [], score: 41 },
+          { name: "Brie Larson", aliases: [], score: 40 },
+          { name: "Dave Bautista", aliases: [], score: 39 },
+          { name: "Karen Gillan", aliases: [], score: 38 },
+          { name: "Bradley Cooper", aliases: [], score: 36 },
+          { name: "Vin Diesel", aliases: [], score: 35 },
+          { name: "Cobie Smulders", aliases: [], score: 33 },
+          { name: "Stan Lee", aliases: [], score: 32 },
+          { name: "Pedro Pascal", aliases: [], score: 31 },
+          { name: "Florence Pugh", aliases: [], score: 29 },
+          { name: "Clark Gregg", aliases: [], score: 28 },
+          { name: "Danai Gurira", aliases: [], score: 26 },
+          { name: "Letitia Wright", aliases: [], score: 25 },
+          { name: "Pom Klementieff", aliases: [], score: 24 },
+          { name: "Benedict Wong", aliases: [], score: 23 },
+          { name: "Aaron Taylor-Johnson", aliases: ["Aaron Taylor Johnson"], score: 22 },
+          { name: "James Spader", aliases: [], score: 21 },
+          { name: "Patrick Stewart", aliases: [], score: 20 },
+          { name: "Ian McKellen", aliases: [], score: 19 },
+          { name: "Vanessa Kirby", aliases: [], score: 18 },
+          { name: "Joseph Quinn", aliases: [], score: 17 },
+          { name: "Ebon Moss-Bachrach", aliases: ["Ebon Moss Bachrach"], score: 16 },
+          { name: "David Harbour", aliases: [], score: 15 },
+          { name: "Simu Liu", aliases: [], score: 14 },
+          { name: "Tessa Thompson", aliases: [], score: 14 },
+          { name: "Idris Elba", aliases: [], score: 13 },
+          { name: "Stellan Skarsgård", aliases: ["Stellan Skarsgard"], score: 13 },
+          { name: "Hayley Atwell", aliases: [], score: 12 },
+          { name: "Natalie Portman", aliases: [], score: 12 },
+          { name: "Winston Duke", aliases: [], score: 11 },
+          { name: "Channing Tatum", aliases: [], score: 11 },
+          { name: "Tilda Swinton", aliases: [], score: 10 },
+          { name: "Robert Redford", aliases: [], score: 10 },
+          { name: "Marisa Tomei", aliases: [], score: 9 },
+          { name: "Jacob Batalon", aliases: [], score: 9 },
+          { name: "Wyatt Russell", aliases: [], score: 8 },
+          { name: "Kelsey Grammer", aliases: [], score: 8 },
+          { name: "James Marsden", aliases: [], score: 8 },
+          { name: "Rebecca Romijn", aliases: [], score: 7 },
+          { name: "Alan Cumming", aliases: [], score: 7 },
+          { name: "Andy Serkis", aliases: [], score: 7 },
+          { name: "Benicio del Toro", aliases: [], score: 6 },
+          { name: "William Hurt", aliases: [], score: 6 },
+          { name: "Rene Russo", aliases: [], score: 6 },
+          { name: "Linda Cardellini", aliases: [], score: 5 },
+          { name: "Frank Grillo", aliases: [], score: 5 },
+          { name: "John Slattery", aliases: [], score: 5 },
+          { name: "Hannah John-Kamen", aliases: ["Hannah John Kamen"], score: 4 },
+          { name: "Lewis Pullman", aliases: [], score: 4 },
+          { name: "Tenoch Huerta Mejía", aliases: ["Tenoch Huerta", "Tenoch Huerta Mejia"], score: 4 },
+          { name: "Danny Ramirez", aliases: [], score: 3 },
+          { name: "Angela Bassett", aliases: [], score: 3 },
+          { name: "Ken Jeong", aliases: [], score: 3 },
+          { name: "Hiroyuki Sanada", aliases: [], score: 3 },
+          { name: "Taika Waititi", aliases: [], score: 3 },
+          { name: "Jon Favreau", aliases: [], score: 4 },
+          { name: "Peter Dinklage", aliases: [], score: 4 },
+          { name: "Carrie Coon", aliases: [], score: 2 },
+          { name: "Julie Delpy", aliases: [], score: 2 },
+          { name: "Thomas Kretschmann", aliases: [], score: 2 },
+          { name: "Claudia Kim", aliases: [], score: 1 },
+          { name: "Ross Marquand", aliases: [], score: 1 },
+          { name: "Yvette Nicole Brown", aliases: [], score: 1 },
+          { name: "Maximiliano Hernández", aliases: ["Maximiliano Hernandez"], score: 1 },
+          { name: "Jenny Agutter", aliases: [], score: 0 },
+          { name: "Powers Boothe", aliases: [], score: 0 },
+          { name: "Harry Dean Stanton", aliases: [], score: 0 },
+          { name: "Jerzy Skolimowski", aliases: [], score: 0 },
+          { name: "Enver Gjokaj", aliases: [], score: 0 },
+          { name: "Kerry Condon", aliases: [], score: 0 },
+          { name: "Tom Vaughan-Lawlor", aliases: ["Tom Vaughan Lawlor"], score: 0 }
+        ]
+      }
+    ];
+
+    // =========================================================
+    // FORGIVING SPELLING & GAME ENGINE
+    // =========================================================
+    let currentIdx = 0;
+    let totalScore = 0;
+    let history = [];
+
+    const startScreen = document.getElementById("start-screen");
+    const gameScreen = document.getElementById("game-screen");
+    const endScreen = document.getElementById("end-screen");
+    const progressLabel = document.getElementById("progress-label");
+    const scoreBadge = document.getElementById("score-badge");
+    const finalBanner = document.getElementById("final-banner");
+    const promptText = document.getElementById("prompt-text");
+    const answerForm = document.getElementById("answer-form");
+    const standardInputWrap = document.getElementById("standard-input-wrap");
+    const finalInputWrap = document.getElementById("final-input-wrap");
+    const answerInput = document.getElementById("answer-input");
+    const finalInputs = [
+      document.getElementById("final-input-1"),
+      document.getElementById("final-input-2"),
+      document.getElementById("final-input-3")
+    ];
+    const submitBtn = document.getElementById("submit-btn");
+    const feedbackBox = document.getElementById("feedback-box");
+    const feedbackTitle = document.getElementById("feedback-title");
+    const feedbackScore = document.getElementById("feedback-score");
+    const finalBreakdown = document.getElementById("final-breakdown");
+    const feedbackTier = document.getElementById("feedback-tier");
+    const nextBtn = document.getElementById("next-btn");
+
+    function normalize(str) {
+      return str
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/&/g, "and")
+        .replace(/[^a-z0-9\s]/g, "")
+        .replace(/^(the|a|an)\s+/, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function levenshtein(a, b) {
+      if (a === b) return 0;
+      if (!a.length) return b.length;
+      if (!b.length) return a.length;
+
+      const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+      for (let i = 0; i <= a.length; i++) dp[i][0] = i;
+      for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+
+      for (let i = 1; i <= a.length; i++) {
+        for (let j = 1; j <= b.length; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(
+            dp[i - 1][j] + 1,
+            dp[i][j - 1] + 1,
+            dp[i - 1][j - 1] + cost
+          );
+          if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+            dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
+          }
+        }
+      }
+      return dp[a.length][b.length];
+    }
+
+    function findMatchingAnswer(rawGuess, answersList) {
+      const cleaned = normalize(rawGuess);
+      if (!cleaned) return null;
+      const compactGuess = cleaned.replace(/\s+/g, "");
+
+      // 1. Exact match check (with and without spaces)
+      for (const ans of answersList) {
+        const candidates = [ans.name, ...(ans.aliases || [])].map(normalize);
+        for (const cand of candidates) {
+          if (cand === cleaned || cand.replace(/\s+/g, "") === compactGuess) {
+            return ans;
+          }
+        }
+      }
+
+      // 2. Forgiving typo match check
+      let bestMatch = null;
+      let bestDist = Infinity;
+
+      for (const ans of answersList) {
+        const candidates = [ans.name, ...(ans.aliases || [])].map(normalize);
+        for (const cand of candidates) {
+          const maxLen = Math.max(cleaned.length, cand.length);
+          let allowedTypos = 0;
+          if (maxLen >= 4 && maxLen <= 5) allowedTypos = 1;
+          else if (maxLen >= 6 && maxLen <= 9) allowedTypos = 2;
+          else if (maxLen >= 10) allowedTypos = 3;
+
+          if (allowedTypos === 0) continue;
+
+          const dist = Math.min(
+            levenshtein(cleaned, cand),
+            levenshtein(compactGuess, cand.replace(/\s+/g, ""))
+          );
+
+          if (dist <= allowedTypos && dist < bestDist) {
+            bestDist = dist;
+            bestMatch = ans;
+          }
+        }
+      }
+
+      return bestMatch;
+    }
+
+    function getTierLabel(score, isCorrect, isFinal = false) {
+      if (!isCorrect) {
+        return isFinal
+          ? "None of your 3 final answers matched the list (100-point penalty)."
+          : "Incorrect or unlisted answer (100-point penalty).";
+      }
+      if (score === 0) {
+        return isFinal
+          ? "POINTLESS FINAL! You found a 0-point answer on the final question!"
+          : "POINTLESS! Nobody said that answer.";
+      }
+      if (score <= 10) return "Deep cut! Super obscure pick.";
+      if (score <= 35) return "Solid shout — fairly uncommon.";
+      return "Correct, but a popular choice.";
+    }
+
+    function startGame() {
+      currentIdx = 0;
+      totalScore = 0;
+      history = [];
+      scoreBadge.textContent = "Total: 0";
+      startScreen.classList.add("hidden");
+      endScreen.classList.add("hidden");
+      gameScreen.classList.remove("hidden");
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      const q = QUESTIONS[currentIdx];
+      const isFinal = Boolean(q.isFinal);
+
+      progressLabel.textContent = isFinal
+        ? `Question ${currentIdx + 1} of ${QUESTIONS.length} (Pointless Final)`
+        : `Question ${currentIdx + 1} of ${QUESTIONS.length}`;
+      promptText.textContent = q.prompt;
+
+      finalBanner.classList.toggle("hidden", !isFinal);
+      standardInputWrap.classList.toggle("hidden", isFinal);
+      finalInputWrap.classList.toggle("hidden", !isFinal);
+      finalBreakdown.classList.add("hidden");
+      feedbackBox.classList.add("hidden");
+      submitBtn.disabled = false;
+
+      if (isFinal) {
+        submitBtn.textContent = "Lock In Final 3 Answers";
+        finalInputs.forEach((inp) => {
+          inp.value = "";
+          inp.disabled = false;
+        });
+        finalInputs[0].focus();
+      } else {
+        submitBtn.textContent = "Lock In Answer";
+        answerInput.value = "";
+        answerInput.disabled = false;
+        answerInput.focus();
+      }
+    }
+
+    function evaluateStandardQuestion(q) {
+      const rawGuess = answerInput.value;
+      answerInput.disabled = true;
+      submitBtn.disabled = true;
+
+      const matched = findMatchingAnswer(rawGuess, q.answers);
+      const isCorrect = Boolean(matched);
+      const score = isCorrect ? matched.score : 100;
+
+      totalScore += score;
+      scoreBadge.textContent = `Total: ${totalScore}`;
+
+      history.push({
+        prompt: q.prompt,
+        isFinal: false,
+        guessDisplay: isCorrect
+          ? `${matched.name}${normalize(rawGuess) !== normalize(matched.name) ? ` (typed "${rawGuess.trim()}")` : ""}`
+          : rawGuess.trim() || "(Blank)",
+        score,
+        isCorrect,
+        allAnswers: [...q.answers].sort((a, b) => a.score - b.score)
+      });
+
+      feedbackTitle.textContent = isCorrect
+        ? `Accepted: ${matched.name}`
+        : `Not on the list: "${rawGuess.trim() || "Blank"}"`;
+      feedbackScore.textContent = `${score} pts`;
+      feedbackScore.className =
+        "score-big " + (score === 0 ? "pointless-text" : !isCorrect ? "wrong-text" : "");
+      feedbackTier.textContent = getTierLabel(score, isCorrect, false);
+      nextBtn.textContent =
+        currentIdx === QUESTIONS.length - 1 ? "See Final Scorecard" : "Next Question";
+      feedbackBox.classList.remove("hidden");
+    }
+
+    function evaluateFinalQuestion(q) {
+      submitBtn.disabled = true;
+      finalInputs.forEach((inp) => (inp.disabled = true));
+
+      const seenNames = new Set();
+      const results = finalInputs.map((inp, i) => {
+        const raw = inp.value.trim();
+        if (!raw) {
+          return { slot: i + 1, raw: "(Blank)", label: "(Blank)", score: 100, isCorrect: false };
+        }
+        const matched = findMatchingAnswer(raw, q.answers);
+        if (!matched) {
+          return { slot: i + 1, raw, label: `"${raw}" — Not on list`, score: 100, isCorrect: false };
+        }
+        if (seenNames.has(matched.name)) {
+          return { slot: i + 1, raw, label: `${matched.name} (Duplicate)`, score: 100, isCorrect: false };
+        }
+        seenNames.add(matched.name);
+        return { slot: i + 1, raw, label: matched.name, score: matched.score, isCorrect: true };
+      });
+
+      const bestScore = Math.min(...results.map((r) => r.score));
+      const anyCorrect = results.some((r) => r.isCorrect);
+      const bestIdx = results.findIndex((r) => r.score === bestScore);
+
+      totalScore += bestScore;
+      scoreBadge.textContent = `Total: ${totalScore}`;
+
+      finalBreakdown.innerHTML = results
+        .map((r, idx) => {
+          const isBest = idx === bestIdx && anyCorrect;
+          return `
+            <li class="${isBest ? "best-pick" : ""}">
+              <span>#${r.slot}: ${r.label}${isBest ? " ★ (Counted)" : ""}</span>
+              <strong>${r.score} pts</strong>
+            </li>
+          `;
+        })
+        .join("");
+      finalBreakdown.classList.remove("hidden");
+
+      const validSummary = results
+        .filter((r) => r.raw !== "(Blank)")
+        .map((r) => `${r.label} (${r.score})`)
+        .join(", ");
+
+      history.push({
+        prompt: q.prompt,
+        isFinal: true,
+        guessDisplay: validSummary || "(No answers submitted)",
+        score: bestScore,
+        isCorrect: anyCorrect,
+        allAnswers: [...q.answers].sort((a, b) => a.score - b.score)
+      });
+
+      feedbackTitle.textContent = anyCorrect
+        ? `Best Final Answer: ${results[bestIdx].label}`
+        : "No valid answers in the Final Round";
+      feedbackScore.textContent = `${bestScore} pts`;
+      feedbackScore.className =
+        "score-big " + (bestScore === 0 ? "pointless-text" : !anyCorrect ? "wrong-text" : "");
+      feedbackTier.textContent = getTierLabel(bestScore, anyCorrect, true);
+      nextBtn.textContent = "See Final Scorecard";
+      feedbackBox.classList.remove("hidden");
+    }
+
+    function showEndScreen() {
+      gameScreen.classList.add("hidden");
+      endScreen.classList.remove("hidden");
+      const maxScore = QUESTIONS.length * 100;
+      document.getElementById("final-total").textContent = `${totalScore} / ${maxScore} pts`;
+
+      const recapList = document.getElementById("recap-list");
+      recapList.innerHTML = history
+        .map((item, idx) => {
+          const rows = item.allAnswers
+            .map((a) => `<span>${a.name}</span><strong>${a.score}</strong>`)
+            .join("");
+          return `
+            <div class="recap-item">
+              <div><strong>Q${idx + 1}${item.isFinal ? " (Pointless Final)" : ""}:</strong> ${item.prompt}</div>
+              <div>Your answer${item.isFinal ? "s" : ""}: <em>${item.guessDisplay}</em> → <strong>${item.score} pts</strong></div>
+              <details>
+                <summary>View all ${item.allAnswers.length} accepted answers</summary>
+                <div class="answer-grid">${rows}</div>
+              </details>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    document.getElementById("start-btn").addEventListener("click", startGame);
+    answerForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = QUESTIONS[currentIdx];
+      if (q.isFinal) evaluateFinalQuestion(q);
+      else evaluateStandardQuestion(q);
+    });
+    nextBtn.addEventListener("click", () => {
+      currentIdx += 1;
+      if (currentIdx < QUESTIONS.length) loadQuestion();
+      else showEndScreen();
+    });
+    document.getElementById("restart-btn").addEventListener("click", startGame);
+    document.getElementById("copy-btn").addEventListener("click", () => {
+      const blocks = history
+        .map((h) => (h.score === 0 ? "🟩" : h.isCorrect ? "🟨" : "🟥") + ` ${h.score}`)
+        .join(" | ");
+      const text = `Pointless Quiz: ${totalScore} / ${QUESTIONS.length * 100} pts\n${blocks}`;
+      navigator.clipboard.writeText(text);
+      document.getElementById("copy-btn").textContent = "Copied!";
+      setTimeout(() => (document.getElementById("copy-btn").textContent = "Copy Result"), 1500);
+    });
+  </script>
+</body>
+</html>
